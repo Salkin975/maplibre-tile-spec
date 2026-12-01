@@ -27,8 +27,6 @@ export {
 } from "./vector/filter/selectionVectorUtils";
 export { columnFilter } from "./processing/filter/columns/columnFilter";
 export type { ColumnFilter, ColumnTarget, CompareOperator } from "./processing/filter/columns/columnFilter";
-export { filterFeatureTable } from "./processing/filter/execution/tableFilter";
-export { filterColumns, filterPropertyNames } from "./processing/filter/columns/filterColumns";
 export { decodeTileColumns, layerColumns } from "./columns/decodeTileColumns";
 export type {
     DecodeTileColumnsOptions,
@@ -41,7 +39,6 @@ export type {
     MltStringCodesColumn,
     MltValueColumn,
 } from "./columns/columnTypes";
-export { isColumnarBucketSupported } from "./processing/filter/planning/bucketSupport";
 export { createFlatGpuVector } from "./vector/geometry/flatGpuVector";
 export { scanLayerBlocks } from "./mltDecoder";
 export type { LayerBlock } from "./mltDecoder";

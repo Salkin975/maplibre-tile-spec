@@ -1,26 +1,3 @@
-import type { ExpressionSpecification } from "@maplibre/maplibre-gl-style-spec";
-
-// Types and Kinds of Operators supported in the Expressions
-export const COMPARISON_OPERATORS = new Set(["==", "!=", ">", ">=", "<", "<="]);
-export const ORDERING_OPERATORS = new Set([">", ">=", "<", "<="]);
-export const MEMBERSHIP_OPERATORS = new Set(["in", "!in"]);
-export const EXISTENCE_OPERATORS = new Set(["has", "!has"]);
-export const COMPOUND_OPERATORS = new Set(["all", "any", "none", "!", "case"]);
-
-// Normalizes the comparison value to an array of values for consistent processing
-export function normalizeComparisonValue(comparisonValue: unknown): unknown[] | undefined {
-    if (!Array.isArray(comparisonValue)) return [comparisonValue];
-    if (comparisonValue[0] === "literal" && comparisonValue.length === 2) return [comparisonValue[1]];
-    return undefined;
-}
-
-// Normalizes the membership value to an array of values for consistent processing
-export function normalizeLiteralMembershipValue(expression: ExpressionSpecification): unknown[] | undefined {
-    const literalValues = expression[2];
-    if (!Array.isArray(literalValues)) return undefined;
-    return literalValues[0] === "literal" ? (literalValues[1] as unknown[]) : undefined;
-}
-
 export type ColumnarComparisonOperator = "==" | "!=" | ">" | ">=" | "<" | "<=" | "in" | "!in" | "has" | "!has";
 type Comparable = string | number | boolean | bigint;
 type OrderingOperator = ">" | ">=" | "<" | "<=";
@@ -38,11 +15,6 @@ export function normalizeComparable(value: unknown): Comparable | undefined {
 }
 
 export type ValueComparisonOperator = Exclude<ColumnarComparisonOperator, "has" | "!has">;
-
-// Returns true if the operator is isNegated
-export function isNegatedOperator(operator: ValueComparisonOperator): boolean {
-    return operator === "!=" || operator === "!in";
-}
 
 // Returns true if the value is null or undefined
 function isNullOperand(value: unknown): boolean {
