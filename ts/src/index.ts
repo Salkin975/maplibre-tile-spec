@@ -22,7 +22,7 @@ export type { SelectionVector } from "./vector/filter/selectionVector";
 export { SINGLE_PART_GEOMETRY_TYPE } from "./vector/geometry/geometryType";
 export { unionSelectionVectors, intersectSelectionVectors } from "./vector/filter/selectionVectorUtils";
 export { filterFeatureTable } from "./processing/filter/execution/tableFilter";
-export { filterColumns } from "./processing/filter/columns/filterColumns";
+export { filterColumns, filterPropertyNames } from "./processing/filter/columns/filterColumns";
 export { decodeTileColumns, layerColumns } from "./columns/decodeTileColumns";
 export type {
     DecodeTileColumnsOptions,

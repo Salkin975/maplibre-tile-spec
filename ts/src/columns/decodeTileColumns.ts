@@ -43,8 +43,16 @@ export function decodeTileColumns(data: Uint8Array, options: DecodeTileColumnsOp
     return { layers: tables.map((table) => layerColumns(table, options)) };
 }
 
-/** Builds the column contract of one already decoded layer, for callers that hold the table anyway. */
-export function layerColumns(table: FeatureTable, options: DecodeTileColumnsOptions = {}): MltColumnLayer {
+/**
+ * Builds the column contract of one already decoded layer, for callers that hold the table anyway.
+ *
+ * With `lazyGeometry` the geometry types are read at once, but the topology and vertices only when first read.
+ */
+export function layerColumns(
+    table: FeatureTable,
+    options: DecodeTileColumnsOptions = {},
+    { lazyGeometry = false }: { lazyGeometry?: boolean } = {},
+): MltColumnLayer {
     const geometry = table.geometryVector;
     if (!geometry) throw new Error(`Layer "${table.name}" has no geometry column`);
 
@@ -54,7 +62,7 @@ export function layerColumns(table: FeatureTable, options: DecodeTileColumnsOpti
         extent: table.extent,
         version: 1 as const,
         featureCount: table.numFeatures,
-        geometry: geometryColumns(geometry),
+        geometry: lazyGeometry ? lazyGeometryColumns(geometry) : geometryColumns(geometry),
         properties: propertyColumns(table, options),
     };
     return idVector ? { ...layer, ids: idColumn(idVector) } : layer;
@@ -226,10 +234,45 @@ function topologyColumns(topology: TopologyVector | undefined): Partial<MltGeome
     };
 }
 
-function geometryColumns(geometry: GeometryVector | GpuVector): MltGeometryColumns {
+function geometryTypes(geometry: GeometryVector | GpuVector): Uint8Array {
     const types = new Uint8Array(geometry.numGeometries);
     for (let i = 0; i < types.length; i++) types[i] = geometry.geometryType(i);
+    return types;
+}
 
+/**
+ * Like {@link geometryColumns}, but the topology and vertices are only built when first read. For a caller that
+ * filters on the columns and mostly needs the geometry types, not the vertices.
+ */
+function lazyGeometryColumns(geometry: GeometryVector | GpuVector): MltGeometryColumns {
+    const types = geometryTypes(geometry);
+    let columns: MltGeometryColumns | undefined;
+    const resolve = () => (columns ??= geometryColumns(geometry, types));
+    return {
+        types,
+        dimension: 2,
+        get geometryOffsets() {
+            return resolve().geometryOffsets;
+        },
+        get partOffsets() {
+            return resolve().partOffsets;
+        },
+        get ringOffsets() {
+            return resolve().ringOffsets;
+        },
+        get vertices() {
+            return resolve().vertices;
+        },
+        get triangleOffsets() {
+            return resolve().triangleOffsets;
+        },
+        get indexBuffer() {
+            return resolve().indexBuffer;
+        },
+    };
+}
+
+function geometryColumns(geometry: GeometryVector | GpuVector, types = geometryTypes(geometry)): MltGeometryColumns {
     if (geometry instanceof GeometryVector) {
         return {
             types,

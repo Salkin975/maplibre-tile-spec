@@ -3,13 +3,13 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 import type { FilterSpecification } from "@maplibre/maplibre-gl-style-spec";
 import decodeTile from "../../../mltDecoder";
-import { decodeTileColumns } from "../../../columns/decodeTileColumns";
+import { decodeTileColumns, layerColumns } from "../../../columns/decodeTileColumns";
 import type { MltColumnLayer, MltNamedColumn } from "../../../columns/columnTypes";
 import type FeatureTable from "../../../vector/featureTable";
 import type { SelectionVector } from "../../../vector/filter/selectionVector";
 import { GEOMETRY_TYPE } from "../../../vector/geometry/geometryType";
 import { filterFeatureTable } from "../execution/tableFilter";
-import { filterColumns } from "./filterColumns";
+import { filterColumns, filterPropertyNames } from "./filterColumns";
 
 const TILE_DIR = path.resolve(__dirname, "../../../../../test/expected/0x01");
 
@@ -224,4 +224,30 @@ describe("filterColumns parity with filterFeatureTable", () => {
             });
         });
     }
+
+    test.each(tiles)("%s, columns of the decoded table restricted to the filter", (name) => {
+        const data = readFileSync(path.join(TILE_DIR, name));
+        const eager = decodeTileColumns(data, { stringCodes: true }).layers;
+
+        decodeTile(data).forEach((table, layerIndex) => {
+            for (const filter of filtersFor(table)) {
+                const spec = filter as FilterSpecification;
+                const properties = filterPropertyNames(spec, 10) ?? [];
+                const layer = layerColumns(table, { properties, stringCodes: true }, { lazyGeometry: true });
+
+                expect(selected(filterColumns(layer, spec, 10))).toEqual(selected(filterFeatureTable(table, spec, 10)));
+            }
+            // The lazy geometry says the same as the eager one
+            const lazy = layerColumns(table, {}, { lazyGeometry: true }).geometry;
+            expect(lazy.types).toEqual(eager[layerIndex].geometry.types);
+            expect(lazy.vertices).toEqual(eager[layerIndex].geometry.vertices);
+            expect(lazy.partOffsets).toEqual(eager[layerIndex].geometry.partOffsets);
+        });
+    });
+
+    test("names the properties a filter reads", () => {
+        const filter = ["all", ["==", "a", 1], ["any", ["has", "b"], ["==", "$type", "Point"]], ["==", "$id", 3]];
+        expect(filterPropertyNames(filter as FilterSpecification, 0)?.sort()).toEqual(["a", "b"]);
+        expect(filterPropertyNames(["within", {}] as unknown as FilterSpecification, 0)).toBeUndefined();
+    });
 });
