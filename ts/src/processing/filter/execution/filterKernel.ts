@@ -167,7 +167,7 @@ function resolveDictionaryExecutor(
  * Selects the rows whose dictionary code is marked in `matchingCodes`, and the rows without a value
  * if `isNullMatch`. A flat `selection` is narrowed in place.
  */
-function scanDictionaryCodes(
+export function scanDictionaryCodes(
     size: number,
     indices: Uint32Array,
     matchingCodes: Uint8Array,

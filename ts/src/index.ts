@@ -22,6 +22,19 @@ export type { SelectionVector } from "./vector/filter/selectionVector";
 export { SINGLE_PART_GEOMETRY_TYPE } from "./vector/geometry/geometryType";
 export { unionSelectionVectors, intersectSelectionVectors } from "./vector/filter/selectionVectorUtils";
 export { filterFeatureTable } from "./processing/filter/execution/tableFilter";
+export { filterColumns } from "./processing/filter/columns/filterColumns";
+export { decodeTileColumns, layerColumns } from "./columns/decodeTileColumns";
+export type {
+    DecodeTileColumnsOptions,
+    MltColumn,
+    MltColumnLayer,
+    MltColumnTile,
+    MltColumnType,
+    MltGeometryColumns,
+    MltNamedColumn,
+    MltStringCodesColumn,
+    MltValueColumn,
+} from "./columns/columnTypes";
 export { isColumnarBucketSupported } from "./processing/filter/planning/bucketSupport";
 export { createFlatGpuVector } from "./vector/geometry/flatGpuVector";
 export { scanLayerBlocks } from "./mltDecoder";
