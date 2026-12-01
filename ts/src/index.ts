@@ -20,7 +20,13 @@ export type {
 } from "./encoding/mltEncoder";
 export type { SelectionVector } from "./vector/filter/selectionVector";
 export { SINGLE_PART_GEOMETRY_TYPE } from "./vector/geometry/geometryType";
-export { unionSelectionVectors, intersectSelectionVectors } from "./vector/filter/selectionVectorUtils";
+export {
+    unionSelectionVectors,
+    intersectSelectionVectors,
+    complementSelection,
+} from "./vector/filter/selectionVectorUtils";
+export { columnFilter } from "./processing/filter/columns/columnFilter";
+export type { ColumnFilter, ColumnTarget, CompareOperator } from "./processing/filter/columns/columnFilter";
 export { filterFeatureTable } from "./processing/filter/execution/tableFilter";
 export { filterColumns, filterPropertyNames } from "./processing/filter/columns/filterColumns";
 export { decodeTileColumns, layerColumns } from "./columns/decodeTileColumns";

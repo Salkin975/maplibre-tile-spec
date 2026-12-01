@@ -124,3 +124,31 @@ export function intersectSelectionVectors(left: SelectionVector, right: Selectio
     }
     return new FlatSelectionVector(selectedIndices, writeIndex);
 }
+
+/**
+ * The features in `[0, size)` that `selection` leaves out. With `candidates`, only the candidates that
+ * `selection` leaves out. Neither `selection` nor `candidates` is changed.
+ */
+export function complementSelection(
+    selection: SelectionVector,
+    size: number,
+    candidates?: SelectionVector,
+): SelectionVector {
+    if (!candidates || candidates instanceof ConstSelectionVector) {
+        if (candidates && candidates.limit === 0) return candidates;
+        return invertSelectionVector(selection, size);
+    }
+
+    const isSelected = new Uint8Array(size);
+    for (let i = 0; i < selection.limit; i++) {
+        isSelected[selection.getIndex(i)] = 1;
+    }
+    const limit = candidates.limit;
+    const selectedIndices = new Uint32Array(limit);
+    let writeIndex = 0;
+    for (let i = 0; i < limit; i++) {
+        const index = candidates.getIndex(i);
+        if (isSelected[index] === 0) selectedIndices[writeIndex++] = index;
+    }
+    return writeIndex === 0 ? ConstSelectionVector.empty(size) : new FlatSelectionVector(selectedIndices, writeIndex);
+}

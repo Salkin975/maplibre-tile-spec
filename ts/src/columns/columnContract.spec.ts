@@ -5,7 +5,7 @@ import decodeTile from "../mltDecoder";
 import { encodeTile } from "../encoding/mltEncoder";
 import { GEOMETRY_TYPE } from "../vector/geometry/geometryType";
 import { GeometryVector } from "../vector/geometry/geometryVector";
-import { decodeTileColumns } from "./decodeTileColumns";
+import { decodeTileColumns, layerColumns } from "./decodeTileColumns";
 import type { MltColumnLayer, MltColumnTile } from "./columnTypes";
 
 const TILE_DIR = path.resolve(__dirname, "../../../test/expected/0x01");
@@ -190,5 +190,17 @@ describe("decodeTileColumns number and string columns", () => {
         expect(column.present).toBeDefined();
         const bits = [0, 1, 2].map((i) => (column.present[i >> 3] >> (i & 7)) & 1);
         expect(bits).toEqual([1, 0, 1]);
+    });
+});
+
+describe("layerColumns", () => {
+    test.each(TILES)("$name: the lazy geometry says the same as the eager one", ({ data }) => {
+        const eager = decodeTileColumns(data).layers;
+        decodeTile(data).forEach((table, layerIndex) => {
+            const lazy = layerColumns(table, {}, { lazyGeometry: true }).geometry;
+            expect(lazy.types).toEqual(eager[layerIndex].geometry.types);
+            expect(lazy.vertices).toEqual(eager[layerIndex].geometry.vertices);
+            expect(lazy.partOffsets).toEqual(eager[layerIndex].geometry.partOffsets);
+        });
     });
 });

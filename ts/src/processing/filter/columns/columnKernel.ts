@@ -1,8 +1,8 @@
 import type { MltColumnType, MltNamedColumn } from "../../../columns/columnTypes";
+import { ConstSelectionVector } from "../../../vector/filter/constSelectionVector";
+import { FlatSelectionVector } from "../../../vector/filter/flatSelectionVector";
 import type { SelectionVector } from "../../../vector/filter/selectionVector";
 import { scanSelection } from "../../../vector/filter/selectionVectorUtils";
-import type { LeafExecutor } from "../execution/filterExecution";
-import { scanDictionaryCodes } from "../execution/filterKernel";
 import {
     createValueMatcher,
     matchesNull,
@@ -10,6 +10,9 @@ import {
     type ColumnarComparisonOperator,
     type ValueComparisonOperator,
 } from "../filterUtils";
+
+/** Narrows an incoming selection in place, or scans every feature when there is none. */
+export type LeafExecutor = (selection?: SelectionVector) => SelectionVector;
 
 type NumberArray = Int8Array | Uint8Array | Int32Array | Uint32Array | Float32Array | Float64Array;
 
@@ -147,4 +150,54 @@ function resolveCodesExecutor(
     const isNullMatch = matchesNull(operator, values);
     return (selection: SelectionVector | undefined) =>
         scanDictionaryCodes(numFeatures, codes, matchingCodes, present, isNullMatch, selection);
+}
+
+/**
+ * Selects the rows whose dictionary code is marked in `matchingCodes`, and the rows without a value
+ * if `isNullMatch`. A flat `selection` is narrowed in place.
+ */
+function scanDictionaryCodes(
+    size: number,
+    indices: Uint32Array,
+    matchingCodes: Uint8Array,
+    presentBits: Uint8Array | undefined,
+    isNullMatch: boolean,
+    selection?: SelectionVector,
+): SelectionVector {
+    if (selection instanceof FlatSelectionVector) {
+        const selectedIndices = selection.selectionValues();
+        const limit = selection.limit;
+        let writeIndex = 0;
+        for (let i = 0; i < limit; i++) {
+            const index = selectedIndices[i];
+            if (dictionaryRowMatches(index, indices, matchingCodes, presentBits, isNullMatch)) {
+                selectedIndices[writeIndex++] = index;
+            }
+        }
+        selection.setLimit(writeIndex);
+        return selection;
+    }
+    if (selection && selection.limit === 0) return selection;
+
+    const selectedIndices = new Uint32Array(size);
+    let writeIndex = 0;
+    for (let index = 0; index < size; index++) {
+        if (dictionaryRowMatches(index, indices, matchingCodes, presentBits, isNullMatch)) {
+            selectedIndices[writeIndex++] = index;
+        }
+    }
+    if (writeIndex === 0) return ConstSelectionVector.empty(size);
+    if (writeIndex === size) return ConstSelectionVector.full(size);
+    return new FlatSelectionVector(selectedIndices, writeIndex);
+}
+
+function dictionaryRowMatches(
+    index: number,
+    indices: Uint32Array,
+    matchingCodes: Uint8Array,
+    presentBits: Uint8Array | undefined,
+    isNullMatch: boolean,
+): boolean {
+    if (presentBits !== undefined && ((presentBits[index >> 3] >> (index & 7)) & 1) === 0) return isNullMatch;
+    return matchingCodes[indices[index]] !== 0;
 }
