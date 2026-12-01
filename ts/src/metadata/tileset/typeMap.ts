@@ -3,6 +3,7 @@ import {
     type ColumnWithoutName,
     ColumnScope,
     ComplexType,
+    type Field,
     LogicalScalarType,
     ScalarType,
 } from "./tilesetMetadata";
@@ -184,6 +185,18 @@ export function isGeometryColumn(column: Column): boolean {
         column.complexType?.type === "physicalType" &&
         column.complexType.physicalType === ComplexType.GEOMETRY
     );
+}
+
+/** A MAP column, whose keys exist only in the data. */
+export function isMapColumn(column: Column): boolean {
+    return column.type === "complexType" && column.complexType.physicalType === ComplexType.MAP;
+}
+
+/** The child fields of a struct column, which shares one dictionary between its string fields, `undefined` for any other column. */
+export function structChildren(column: Column): Field[] | undefined {
+    return column.type === "complexType" && column.complexType.physicalType !== ComplexType.MAP
+        ? column.complexType.children
+        : undefined;
 }
 
 /**

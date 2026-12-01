@@ -1,5 +1,6 @@
 import type IntWrapper from "./intWrapper";
-import { type Column, ComplexType, type ScalarColumn, ScalarType } from "../metadata/tileset/tilesetMetadata";
+import { type Column, type ScalarColumn, ScalarType } from "../metadata/tileset/tilesetMetadata";
+import { isMapColumn } from "../metadata/tileset/typeMap";
 import type Vector from "../vector/vector";
 import BitVector from "../vector/flat/bitVector";
 import { decodeStreamMetadata, type RleEncodedStreamMetadata } from "../metadata/tile/streamMetadataDecoder";
@@ -54,7 +55,7 @@ export function decodePropertyColumn(
         );
     }
 
-    if (columnMetadata.complexType?.physicalType === ComplexType.MAP) {
+    if (isMapColumn(columnMetadata)) {
         return decodeMapPropertyColumn(data, offset, columnMetadata, numStreams);
     }
 

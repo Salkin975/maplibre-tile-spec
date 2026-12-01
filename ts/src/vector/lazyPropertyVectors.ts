@@ -6,10 +6,19 @@ import {
     sharedDictionaryChildName,
     type SharedDictionary,
 } from "../decoding/stringDecoder";
-import { ComplexType, type Column } from "../metadata/tileset/tilesetMetadata";
+import type { Column } from "../metadata/tileset/tilesetMetadata";
+import { structChildren } from "../metadata/tileset/typeMap";
 import type Vector from "./vector";
 
 const NO_VECTORS: Vector[] = [];
+
+/** What a struct column has decoded so far. */
+interface StructState {
+    /** Read on first access to any child. */
+    readonly dictionary: SharedDictionary;
+    /** Decoded children by child index, `null` for a child absent from the tile. A child not in the map is not decoded yet. */
+    readonly children: Map<number, Vector | null>;
+}
 
 /** Property column whose payload has not been decoded yet. */
 export interface LazyPropertyColumn {
@@ -21,14 +30,8 @@ export interface LazyPropertyColumn {
     readonly start: number;
     /** Populated on first decode. `null` means "not decoded yet". */
     vectors: Vector[] | null;
-    /** Struct columns only: the dictionary, read on first access to any child. */
-    sharedDictionary?: SharedDictionary;
-    /** Struct columns only: decoded children by child index, `null` for a child absent from the tile. */
-    childVectors?: Array<Vector | null | undefined>;
-}
-
-function isStructColumn(column: LazyPropertyColumn): boolean {
-    return column.metadata.type === "complexType" && column.metadata.complexType.physicalType !== ComplexType.MAP;
+    /** Struct columns only, `undefined` until the first child is decoded. */
+    struct?: StructState;
 }
 
 /** Decodes each property column on first access, call `decodeAll()` before reusing or transferring the tile buffer. */
@@ -91,8 +94,7 @@ export class LazyPropertyVectors {
     releaseDecoded(): void {
         for (const column of this.columns) {
             column.vectors = null;
-            column.sharedDictionary = undefined;
-            column.childVectors = undefined;
+            column.struct = undefined;
         }
         this.vectorsByName.clear();
         this.allVectors = null;
@@ -107,9 +109,9 @@ export class LazyPropertyVectors {
             return vectors.length > 0 ? vectors[0] : null;
         }
 
-        if (isStructColumn(column)) {
+        const children = structChildren(column.metadata);
+        if (children) {
             // Child names are known from the metadata, so only a matching child is decoded
-            const children = column.metadata.complexType.children;
             for (let childIndex = children.length - 1; childIndex >= 0; childIndex--) {
                 if (sharedDictionaryChildName(column.name, children[childIndex]) !== name) continue;
                 const childVector = this.decodeStructChild(column, childIndex);
@@ -129,23 +131,25 @@ export class LazyPropertyVectors {
 
     private decodeStructChild(column: LazyPropertyColumn, childIndex: number): Vector | null {
         if (column.numStreams === 0) return null;
-        const childVectors = (column.childVectors ??= []);
-        const cached = childVectors[childIndex];
-        if (cached !== undefined) return cached;
-
-        column.sharedDictionary ??= readSharedDictionary(this.tile, new IntWrapper(column.start), column.metadata);
-        const childVector = decodeSharedDictionaryChild(this.tile, column.sharedDictionary, childIndex);
-        childVectors[childIndex] = childVector;
+        const struct = (column.struct ??= {
+            dictionary: readSharedDictionary(this.tile, new IntWrapper(column.start), column.metadata),
+            children: new Map(),
+        });
+        let childVector = struct.children.get(childIndex);
+        if (childVector === undefined) {
+            childVector = decodeSharedDictionaryChild(this.tile, struct.dictionary, childIndex);
+            struct.children.set(childIndex, childVector);
+        }
         return childVector;
     }
 
     private decodeLazyColumn(column: LazyPropertyColumn): Vector[] {
         let vectors: Vector[];
-        if (isStructColumn(column)) {
+        const children = structChildren(column.metadata);
+        if (children) {
             // Through the children, so a child that get() already returned is reused
             vectors = [];
-            const numChildren = column.metadata.complexType?.children.length ?? 0;
-            for (let childIndex = 0; childIndex < numChildren; childIndex++) {
+            for (let childIndex = 0; childIndex < children.length; childIndex++) {
                 const childVector = this.decodeStructChild(column, childIndex);
                 if (childVector) vectors.push(childVector);
             }

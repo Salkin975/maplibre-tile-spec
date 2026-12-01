@@ -1,5 +1,5 @@
 import FeatureTable, { LazyGeometryColumn, LazyIdColumn } from "./vector/featureTable";
-import { ComplexType, type Column } from "./metadata/tileset/tilesetMetadata";
+import type { Column } from "./metadata/tileset/tilesetMetadata";
 import IntWrapper from "./decoding/intWrapper";
 import { decodeStreamMetadata } from "./metadata/tile/streamMetadataDecoder";
 import BitVector from "./vector/flat/bitVector";
@@ -7,7 +7,7 @@ import { MapMask } from "./metadata/tile/mapMask";
 import type GeometryScaling from "./decoding/geometryScaling";
 import { decodeBooleanRle, decodeString } from "./decoding/decodingUtils";
 import { decodeEmbeddedTileSetMetadata } from "./metadata/tileset/embeddedTilesetMetadataDecoder";
-import { hasStreamCount, isGeometryColumn, isLogicalIdColumn } from "./metadata/tileset/typeMap";
+import { hasStreamCount, isGeometryColumn, isLogicalIdColumn, isMapColumn } from "./metadata/tileset/typeMap";
 import { PhysicalStreamType } from "./metadata/tile/physicalStreamType";
 import { DictionaryType } from "./metadata/tile/dictionaryType";
 import { LazyPropertyVectors, type LazyPropertyColumn } from "./vector/lazyPropertyVectors";
@@ -63,7 +63,7 @@ function skipPropertyColumn(
     blockEnd: number,
 ): void {
     if (columnMetadata.type === "complexType") {
-        if (columnMetadata.complexType.physicalType === ComplexType.MAP) {
+        if (isMapColumn(columnMetadata)) {
             // A dictionary mask byte, the length stream, then a stream-count byte before the string streams
             const dictionaryMask = tile[offset.get()];
             offset.add(1);
