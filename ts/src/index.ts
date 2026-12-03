@@ -19,6 +19,8 @@ export type {
     PropertyValue,
 } from "./encoding/mltEncoder";
 export type { SelectionVector } from "./vector/filter/selectionVector";
+export { ConstSelectionVector } from "./vector/filter/constSelectionVector";
+export { FlatSelectionVector } from "./vector/filter/flatSelectionVector";
 export { SINGLE_PART_GEOMETRY_TYPE } from "./vector/geometry/geometryType";
 export {
     unionSelectionVectors,
