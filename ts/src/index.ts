@@ -22,13 +22,6 @@ export type { SelectionVector } from "./vector/filter/selectionVector";
 export { ConstSelectionVector } from "./vector/filter/constSelectionVector";
 export { FlatSelectionVector } from "./vector/filter/flatSelectionVector";
 export { SINGLE_PART_GEOMETRY_TYPE } from "./vector/geometry/geometryType";
-export {
-    unionSelectionVectors,
-    intersectSelectionVectors,
-    complementSelection,
-} from "./vector/filter/selectionVectorUtils";
-export { columnFilter } from "./processing/filter/columns/columnFilter";
-export type { ColumnFilter, ColumnTarget, CompareOperator } from "./processing/filter/columns/columnFilter";
 export { decodeTileColumns, layerColumns } from "./columns/decodeTileColumns";
 export type {
     DecodeTileColumnsOptions,
